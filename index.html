@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MaudlinPink — Crazy As I Am | Pre-Save Countdown</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Space Grotesk (display) & Inter (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            plum: {
+              950: '#0f0612',
+              900: '#1a0a1f',
+              800: '#2a1033',
+            },
+            magenta: {
+              400: '#ff66c4',
+              500: '#ff2e97',
+              600: '#d91678',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base moody-bright alt-pop background */
+    body {
+      background: radial-gradient(circle at 20% 15%, rgba(255, 46, 151, 0.22), transparent 42%),
+                  radial-gradient(circle at 80% 80%, rgba(168, 85, 247, 0.20), transparent 45%),
+                  linear-gradient(160deg, #0f0612 0%, #1a0a1f 50%, #120718 100%);
+      color: #fdf2f8;
+      overflow-x: hidden;
+    }
+
+    /* Glassmorphism card styling */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.045);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 102, 196, 0.18);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Glowing CTA Button */
+    .glow-btn {
+      background: linear-gradient(135deg, #ff2e97 0%, #d91678 55%, #9333ea 100%);
+      box-shadow: 0 0 25px rgba(255, 46, 151, 0.55), 0 8px 25px rgba(0, 0, 0, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .glow-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 0 38px rgba(255, 46, 151, 0.8), 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+    .glow-btn:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    /* Floating background neon particles */
+    .particle {
+      position: fixed;
+      border-radius: 9999px;
+      pointer-events: none;
+      opacity: 0.45;
+      filter: blur(1px);
+      animation: floatUp linear infinite;
+      z-index: 0;
+    }
+    @keyframes floatUp {
+      0% { transform: translateY(105vh) scale(0.8); opacity: 0; }
+      15% { opacity: 0.55; }
+      85% { opacity: 0.35; }
+      100% { transform: translateY(-10vh) scale(1.2); opacity: 0; }
+    }
+
+    /* Audio wave equalizer bars */
+    .wave-bar {
+      width: 5px;
+      border-radius: 9999px;
+      background: linear-gradient(to top, #ff2e97, #ff85d0);
+      height: 18%;
+      transition: height 0.25s ease;
+    }
+    .wave-playing .wave-bar {
+      animation: bounceWave 1.1s ease-in-out infinite;
+    }
+    .wave-playing .wave-bar:nth-child(2n) { animation-duration: 0.85s; }
+    .wave-playing .wave-bar:nth-child(3n) { animation-duration: 1.25s; }
+    .wave-playing .wave-bar:nth-child(4n) { animation-duration: 0.95s; }
+    .wave-playing .wave-bar:nth-child(5n) { animation-duration: 1.35s; }
+
+    @keyframes bounceWave {
+      0%, 100% { height: 20%; }
+      50% { height: 100%; }
+    }
+
+    /* Confetti canvas overlay */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    /* Toast animation */
+    #toast {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .toast-hidden {
+      opacity: 0;
+      transform: translate(-50%, 16px);
+      pointer-events: none;
+    }
+    .toast-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Subtle pulse on countdown colons */
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .colon-pulse {
+      animation: pulseSoft 1.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen font-sans antialiased selection:bg-magenta-500 selection:text-white">
+  <!-- Floating particles container -->
+  <div id="particles-container" aria-hidden="true"></div>
+  <!-- Confetti canvas for Pre-Save celebration -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Main Wrapper -->
+  <main class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-14 flex flex-col gap-8">
+
+    <!-- Top Badge / Nav Bar -->
+    <header class="flex items-center justify-between gap-4">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-card text-xs sm:text-sm font-medium tracking-wide text-pink-200">
+        <span class="w-2 h-2 rounded-full bg-magenta-400 animate-ping"></span>
+        <span>Pre-Save Drops Tomorrow</span>
+      </div>
+      <button
+        id="share-btn"
+        type="button"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card text-xs sm:text-sm font-semibold text-pink-100 hover:text-white hover:border-magenta-400/60 transition cursor-pointer"
+      >
+        <svg class="w-4 h-4 text-magenta-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+        </svg>
+        <span>Share</span>
+      </button>
+    </header>
+
+    <!-- 1. HERO & COUNTDOWN SECTION -->
+    <section class="glass-card rounded-3xl p-6 sm:p-10 md:p-12 text-center relative overflow-hidden">
+      <!-- Decorative soft neon blob -->
+      <div class="absolute -top-24 -right-24 w-64 h-64 bg-magenta-500/20 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-purple-600/20 rounded-full blur-3xl pointer-events-none"></div>
+
+      <p class="font-display uppercase tracking-[0.28em] text-magenta-400 text-xs sm:text-sm font-bold mb-3">
+        MaudlinPink
+      </p>
+      <h1 class="font-display text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight text-white drop-shadow-[0_0_24px_rgba(255,46,151,0.35)] mb-4">
+        Crazy As I Am
+      </h1>
+      <p class="text-pink-100/80 text-sm sm:text-base max-w-xl mx-auto mb-8">
+        The wait is almost over. Lock in your iTunes / Apple Music pre-save before midnight and be the first to hear it drop.
+      </p>
+
+      <!-- Live Countdown Grid -->
+      <div class="grid grid-cols-4 gap-2 sm:gap-4 max-w-xl mx-auto mb-6">
+        <div class="rounded-2xl bg-plum-950/70 border border-pink-400/20 py-4 px-2 sm:py-5">
+          <div id="cd-days" class="font-display text-3xl sm:text-5xl font-bold text-white tabular-nums">00</div>
+          <div class="text-[10px] sm:text-xs uppercase tracking-widest text-pink-300/80 mt-1">Days</div>
+        </div>
+        <div class="rounded-2xl bg-plum-950/70 border border-pink-400/20 py-4 px-2 sm:py-5">
+          <div id="cd-hours" class="font-display text-3xl sm:text-5xl font-bold text-white tabular-nums">00</div>
+          <div class="text-[10px] sm:text-xs uppercase tracking-widest text-pink-300/80 mt-1">Hours</div>
+        </div>
+        <div class="rounded-2xl bg-plum-950/70 border border-pink-400/20 py-4 px-2 sm:py-5">
+          <div id="cd-minutes" class="font-display text-3xl sm:text-5xl font-bold text-white tabular-nums">00</div>
+          <div class="text-[10px] sm:text-xs uppercase tracking-widest text-pink-300/80 mt-1">Mins</div>
+        </div>
+        <div class="rounded-2xl bg-plum-950/70 border border-magenta-400/35 py-4 px-2 sm:py-5 shadow-[0_0_20px_rgba(255,46,151,0.18)]">
+          <div id="cd-seconds" class="font-display text-3xl sm:text-5xl font-bold text-magenta-400 tabular-nums">00</div>
+          <div class="text-[10px] sm:text-xs uppercase tracking-widest text-pink-300/80 mt-1">Secs</div>
+        </div>
+      </div>
+
+      <!-- Status message if countdown completes -->
+      <p id="countdown-status" class="text-xs sm:text-sm text-pink-200/75 mb-7">
+        Counting down to <span id="target-label" class="font-semibold text-pink-100">Fri, Dec 25, 2026 at 12:00 AM</span>
+      </p>
+
+      <!-- 2. PROMINENT PRE-SAVE CTA -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+        <!-- Swap the href below with your real iTunes / Apple Music pre-save URL -->
+        <a
+          id="presave-btn"
+          href="https://music.apple.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="glow-btn w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 rounded-2xl font-display font-bold text-base sm:text-lg text-white cursor-pointer"
+        >
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.68-.83 1.14-1.98 1.01-3.13-.98.04-2.18.65-2.88 1.48-.62.72-1.17 1.9-1.02 3.02 1.1.09 2.21-.55 2.89-1.37z" />
+          </svg>
+          <span>Pre-Save on iTunes / Apple Music</span>
+        </a>
+      </div>
+
+      <!-- Subtle Toggle to Customize Target Date/Time -->
+      <div class="mt-6">
+        <button
+          id="toggle-date-editor"
+          type="button"
+          class="text-xs text-pink-300/65 hover:text-pink-200 underline underline-offset-4 transition cursor-pointer"
+        >
+          Customize release date/time
+        </button>
+        <div id="date-editor" class="hidden mt-4 max-w-md mx-auto p-4 rounded-2xl bg-plum-950/80 border border-pink-400/20 flex flex-col sm:flex-row items-center gap-3">
+          <input
+            id="custom-datetime"
+            type="datetime-local"
+            class="w-full sm:flex-1 rounded-xl bg-plum-900 border border-pink-400/30 px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-magenta-400"
+          />
+          <button
+            id="apply-date-btn"
+            type="button"
+            class="w-full sm:w-auto px-4 py-2 rounded-xl bg-magenta-500 hover:bg-magenta-400 text-white text-xs sm:text-sm font-semibold transition cursor-pointer"
+          >
+            Update
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. TWO-COLUMN INTERACTIVE GRID: LYRIC TEASER + VIBE CHECK -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+      <!-- Lyric Teaser & Audio Wave Card -->
+      <article class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-5">
+            <span class="text-xs uppercase tracking-[0.2em] text-magenta-400 font-bold">Lyric Teaser</span>
+            <span class="text-xs text-pink-200/60">Chorus Hook</span>
+          </div>
+          <blockquote class="font-display text-2xl sm:text-3xl font-bold leading-snug text-white mb-2">
+            “You’re just as crazy as I am”
+          </blockquote>
+          <p class="text-sm text-pink-200/75">
+            — MaudlinPink, <span class="italic">Crazy As I Am</span>
+          </p>
+        </div>
+
+        <!-- Animated Audio Wave Visualizer + Toggle -->
+        <div class="rounded-2xl bg-plum-950/70 border border-pink-400/20 p-4 flex items-center gap-4">
+          <button
+            id="wave-toggle-btn"
+            type="button"
+            aria-label="Toggle teaser wave animation"
+            class="shrink-0 w-12 h-12 rounded-full bg-magenta-500 hover:bg-magenta-400 text-white flex items-center justify-center shadow-[0_0_20px_rgba(255,46,151,0.45)] transition cursor-pointer"
+          >
+            <svg id="play-icon" class="w-5 h-5 fill-current ml-0.5" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            <svg id="pause-icon" class="w-5 h-5 fill-current hidden" viewBox="0 0 24 24">
+              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+            </svg>
+          </button>
+
+          <div id="wave-container" class="flex-1 h-12 flex items-center justify-between gap-1.5 px-1">
+            <!-- 16 animated bars -->
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+          </div>
+        </div>
+        <p id="wave-caption" class="text-xs text-pink-200/60 -mt-3 text-center">
+          Tap play to feel the chorus pulse
+        </p>
+      </article>
+
+      <!-- Fun Interactive Hype / Vibe Check -->
+      <article class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="text-xs uppercase tracking-[0.2em] text-magenta-400 font-bold">Vibe Check</span>
+            <span id="total-votes" class="text-xs text-pink-200/70 font-medium">142 reactions</span>
+          </div>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-white mb-1">
+            How hyped are you?
+          </h2>
+          <p class="text-sm text-pink-200/75">
+            Tap your mood to add to the countdown energy.
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <button
+            type="button"
+            data-vibe="ready"
+            class="vibe-btn w-full flex items-center justify-between px-4 py-3.5 rounded-2xl bg-plum-950/70 border border-pink-400/20 hover:border-magenta-400/70 hover:bg-plum-800/70 transition cursor-pointer"
+          >
+            <span class="flex items-center gap-3 font-semibold text-pink-50">
+              <span class="text-xl" aria-hidden="true">🔥</span>
+              <span>I’m Ready</span>
+            </span>
+            <span id="count-ready" class="font-display font-bold text-magenta-400 tabular-nums">58</span>
+          </button>
+
+          <button
+            type="button"
+            data-vibe="crazy"
+            class="vibe-btn w-full flex items-center justify-between px-4 py-3.5 rounded-2xl bg-plum-950/70 border border-pink-400/20 hover:border-magenta-400/70 hover:bg-plum-800/70 transition cursor-pointer"
+          >
+            <span class="flex items-center gap-3 font-semibold text-pink-50">
+              <span class="text-xl" aria-hidden="true">🤪</span>
+              <span>Just as Crazy</span>
+            </span>
+            <span id="count-crazy" class="font-display font-bold text-magenta-400 tabular-nums">49</span>
+          </button>
+
+          <button
+            type="button"
+            data-vibe="presaved"
+            class="vibe-btn w-full flex items-center justify-between px-4 py-3.5 rounded-2xl bg-plum-950/70 border border-pink-400/20 hover:border-magenta-400/70 hover:bg-plum-800/70 transition cursor-pointer"
+          >
+            <span class="flex items-center gap-3 font-semibold text-pink-50">
+              <span class="text-xl" aria-hidden="true">💖</span>
+              <span>Pre-saved!</span>
+            </span>
+            <span id="count-presaved" class="font-display font-bold text-magenta-400 tabular-nums">35</span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Footer -->
+    <footer class="text-center text-xs text-pink-200/50 pb-6">
+      © 2026 MaudlinPink · <span class="text-pink-300/70">Crazy As I Am</span> Pre-Save Launch
+    </footer>
+  </main>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="toast-hidden fixed bottom-6 left-1/2 z-50 px-5 py-3 rounded-full glass-card border border-magenta-400/50 text-sm font-semibold text-white shadow-[0_0_25px_rgba(255,46,151,0.35)]"
+  >
+    Link copied! Share the hype 💖
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. Floating Neon Background Particles
+    // =========================================================
+    (function initParticles() {
+      const container = document.getElementById('particles-container');
+      const colors = ['#ff2e97', '#ff66c4', '#c084fc', '#f472b6'];
+      for (let i = 0; i < 18; i++) {
+        const dot = document.createElement('div');
+        dot.className = 'particle';
+        const size = Math.random() * 8 + 4;
+        dot.style.width = `${size}px`;
+        dot.style.height = `${size}px`;
+        dot.style.left = `${Math.random() * 100}vw`;
+        dot.style.backgroundColor = colors[i % colors.length];
+        dot.style.animationDuration = `${Math.random() * 12 + 10}s`;
+        dot.style.animationDelay = `${Math.random() * -18}s`;
+        container.appendChild(dot);
+      }
+    })();
+
+    // =========================================================
+    // 2. Live Countdown Timer (Default: Fri, Dec 25, 2026 00:00)
+    // =========================================================
+    let targetDate = new Date('2026-12-25T00:00:00');
+    const daysEl = document.getElementById('cd-days');
+    const hoursEl = document.getElementById('cd-hours');
+    const minsEl = document.getElementById('cd-minutes');
+    const secsEl = document.getElementById('cd-seconds');
+    const targetLabel = document.getElementById('target-label');
+    const statusEl = document.getElementById('countdown-status');
+
+    function formatPad(n) {
+      return String(Math.max(0, n)).padStart(2, '0');
+    }
+
+    function updateCountdown() {
+      const now = new Date();
+      const diff = targetDate.getTime() - now.getTime();
+
+      if (diff <= 0) {
+        daysEl.textContent = '00';
+        hoursEl.textContent = '00';
+        minsEl.textContent = '00';
+        secsEl.textContent = '00';
+        statusEl.innerHTML = '<span class="text-magenta-400 font-bold">It’s live! Go stream &amp; pre-save now ✨</span>';
+        return;
+      }
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+      const secs = Math.floor((diff / 1000) % 60);
+
+      daysEl.textContent = formatPad(days);
+      hoursEl.textContent = formatPad(hours);
+      minsEl.textContent = formatPad(mins);
+      secsEl.textContent = formatPad(secs);
+    }
+
+    function updateTargetLabel() {
+      targetLabel.textContent = targetDate.toLocaleString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit'
+      });
+    }
+
+    updateTargetLabel();
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    // Custom date editor toggle
+    const toggleEditorBtn = document.getElementById('toggle-date-editor');
+    const dateEditor = document.getElementById('date-editor');
+    const customDatetime = document.getElementById('custom-datetime');
+    const applyDateBtn = document.getElementById('apply-date-btn');
+
+    customDatetime.value = '2026-12-25T00:00';
+    toggleEditorBtn.addEventListener('click', () => {
+      dateEditor.classList.toggle('hidden');
+    });
+
+    applyDateBtn.addEventListener('click', () => {
+      if (!customDatetime.value) return;
+      const parsed = new Date(customDatetime.value);
+      if (!isNaN(parsed.getTime())) {
+        targetDate = parsed;
+        statusEl.innerHTML = 'Counting down to <span id="target-label" class="font-semibold text-pink-100"></span>';
+        const newLabel = document.getElementById('target-label');
+        newLabel.textContent = targetDate.toLocaleString(undefined, {
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit'
+        });
+        updateCountdown();
+        showToast('Countdown date updated!');
+      }
+    });
+
+    // =========================================================
+    // 3. Toast Notification Helper
+    // =========================================================
+    const toast = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.remove('toast-hidden');
+      toast.classList.add('toast-visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('toast-visible');
+        toast.classList.add('toast-hidden');
+      }, 2400);
+    }
+
+    // =========================================================
+    // 4. Confetti Burst on Pre-Save Click
+    // =========================================================
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const ctx = confettiCanvas.getContext('2d');
+    let confettiPieces = [];
+    let confettiRunning = false;
+
+    function resizeCanvas() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function launchConfetti() {
+      const palette = ['#ff2e97', '#ff66c4', '#c084fc', '#fde047', '#ffffff'];
+      for (let i = 0; i < 85; i++) {
+        confettiPieces.push({
+          x: window.innerWidth / 2,
+          y: window.innerHeight * 0.45,
+          vx: (Math.random() - 0.5) * 14,
+          vy: (Math.random() - 0.9) * 15,
+          size: Math.random() * 8 + 4,
+          color: palette[Math.floor(Math.random() * palette.length)],
+          rotation: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.25,
+          life: 1
+        });
+      }
+      if (!confettiRunning) {
+        confettiRunning = true;
+        requestAnimationFrame(stepConfetti);
+      }
+    }
+
+    function stepConfetti() {
+      ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiPieces = confettiPieces.filter(p => p.life > 0.02);
+      for (const p of confettiPieces) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.32; // gravity
+        p.rotation += p.vRot;
+        p.life -= 0.012;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+
+      if (confettiPieces.length > 0) {
+        requestAnimationFrame(stepConfetti);
+      } else {
+        confettiRunning = false;
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    document.getElementById('presave-btn').addEventListener('click', () => {
+      launchConfetti();
+      showToast('Thank you for pre-saving! 💖');
+    });
+
+    // =========================================================
+    // 5. Lyric Teaser Audio-Wave Toggle
+    // =========================================================
+    const waveToggleBtn = document.getElementById('wave-toggle-btn');
+    const waveContainer = document.getElementById('wave-container');
+    const playIcon = document.getElementById('play-icon');
+    const pauseIcon = document.getElementById('pause-icon');
+    const waveCaption = document.getElementById('wave-caption');
+    let isPlaying = false;
+
+    waveToggleBtn.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      waveContainer.classList.toggle('wave-playing', isPlaying);
+      playIcon.classList.toggle('hidden', isPlaying);
+      pauseIcon.classList.toggle('hidden', !isPlaying);
+      waveCaption.textContent = isPlaying
+        ? 'Vibing to "Crazy As I Am"…'
+        : 'Tap play to feel the chorus pulse';
+    });
+
+    // =========================================================
+    // 6. Interactive Vibe Check Counters (Local State)
+    // =========================================================
+    const vibeCounts = { ready: 58, crazy: 49, presaved: 35 };
+    const totalVotesEl = document.getElementById('total-votes');
+
+    function updateTotalVotes() {
+      const total = vibeCounts.ready + vibeCounts.crazy + vibeCounts.presaved;
+      totalVotesEl.textContent = `${total} reactions`;
+    }
+
+    document.querySelectorAll('.vibe-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-vibe');
+        vibeCounts[key] += 1;
+        document.getElementById(`count-${key}`).textContent = vibeCounts[key];
+        updateTotalVotes();
+        if (key === 'presaved') {
+          launchConfetti();
+        }
+        showToast('Reaction added to the hype!');
+      });
+    });
+
+    // =========================================================
+    // 7. Share / Copy Link Button
+    // =========================================================
+    document.getElementById('share-btn').addEventListener('click', () => {
+      const url = window.location.href;
+      const tempInput = document.createElement('textarea');
+      tempInput.value = url;
+      tempInput.style.position = 'fixed';
+      tempInput.style.opacity = '0';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('Link copied! Share the hype 💖');
+      } catch (err) {
+        showToast('Copy the URL from your browser bar!');
+      }
+      document.body.removeChild(tempInput);
+    });
+  </script>
+</body>
+</html>
